@@ -14,11 +14,18 @@ export default function App() {
     catch { return starter; }
   });
   const [filter, setFilter] = useState('All');
+  const [search, setSearch] = useState('');
   const [form, setForm] = useState({ title: '', amount: '', category: 'Food', date: new Date().toISOString().slice(0, 10) });
 
   useEffect(() => localStorage.setItem('expense-items', JSON.stringify(items)), [items]);
   const total = useMemo(() => items.reduce((sum, item) => sum + item.amount, 0), [items]);
-  const visible = items.filter(item => filter === 'All' || item.category === filter);
+  const visible = items.filter(item => (filter === 'All' || item.category === filter) && (item.title + ' ' + item.category).toLowerCase().includes(search.toLowerCase()));
+  function exportCSV() {
+    const rows = [['Description','Amount (INR)','Category','Date'], ...items.map(x => [x.title,x.amount,x.category,x.date])];
+    const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"','""') + '"').join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], {type:'text/csv;charset=utf-8;'}));
+    const link = document.createElement('a'); link.href=url; link.download='expenses.csv'; link.click(); URL.revokeObjectURL(url);
+  }
   const summary = categories.map(category => ({
     category, total: items.filter(item => item.category === category).reduce((sum, item) => sum + item.amount, 0)
   })).filter(row => row.total > 0);
@@ -44,7 +51,7 @@ export default function App() {
       <button className="primary">Add expense</button>
     </form></section>
     <section className="content-grid">
-      <section className="panel"><div className="section-head"><h3>Recent transactions</h3><select aria-label="Filter category" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{categories.map(c=><option key={c}>{c}</option>)}</select></div>
+      <section className="panel"><div className="section-head"><h3>Recent transactions</h3><input className="search" aria-label="Search expenses" placeholder="Search expenses…" value={search} onChange={e=>setSearch(e.target.value)}/><button type="button" className="export" onClick={exportCSV}>Export CSV</button><select aria-label="Filter category" value={filter} onChange={e => setFilter(e.target.value)}><option>All</option>{categories.map(c=><option key={c}>{c}</option>)}</select></div>
         {visible.length ? <ul className="transactions">{visible.map(item=><li key={item.id}><span className="dot">{item.category[0]}</span><span className="transaction-name"><b>{item.title}</b><small>{item.category} · {item.date}</small></span><strong>{money(item.amount)}</strong><button className="remove" aria-label={'Remove '+item.title} onClick={()=>setItems(current=>current.filter(x=>x.id!==item.id))}>×</button></li>)}</ul> : <p className="empty">No expenses in this category yet.</p>}
       </section>
       <aside className="panel"><h3>Category breakdown</h3>{summary.length ? summary.map(row=><div className="bar-row" key={row.category}><div><span>{row.category}</span><b>{money(row.total)}</b></div><div className="track"><i style={{width: total ? (row.total/total*100)+'%' : '0%'}}/></div></div>) : <p className="empty">Add an expense to see your summary.</p>}</aside>
