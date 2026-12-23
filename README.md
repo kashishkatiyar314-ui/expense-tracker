@@ -17,3 +17,7 @@ npm run dev
 
 ## Tech
 React, JavaScript, Vite and CSS. No backend or API key is required.
+
+## Recent improvements
+- Search transactions by description or category.
+- Export the transaction list as a CSV file for spreadsheet analysis.
