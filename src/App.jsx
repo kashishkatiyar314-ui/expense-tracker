@@ -19,6 +19,9 @@ export default function App() {
 
   useEffect(() => localStorage.setItem('expense-items', JSON.stringify(items)), [items]);
   const total = useMemo(() => items.reduce((sum, item) => sum + item.amount, 0), [items]);
+  const monthKey = new Date().toISOString().slice(0, 7);
+  const monthlyItems = items.filter(item => item.date?.startsWith(monthKey));
+  const monthlyTotal = monthlyItems.reduce((sum, item) => sum + item.amount, 0);
   const visible = items.filter(item => (filter === 'All' || item.category === filter) && (item.title + ' ' + item.category).toLowerCase().includes(search.toLowerCase()));
   function exportCSV() {
     const rows = [['Description','Amount (INR)','Category','Date'], ...items.map(x => [x.title,x.amount,x.category,x.date])];
@@ -41,6 +44,7 @@ export default function App() {
     <header className="top"><div><p className="eyebrow">PERSONAL FINANCE</p><h1>Expense Tracker</h1><p className="muted">A clearer picture of where your money goes.</p></div><span className="avatar">₹</span></header>
     <section className="overview">
       <article className="total-card"><p>Total expenses</p><h2>{money(total)}</h2><small>{items.length} transactions recorded</small></article>
+      <article className="mini-card"><p>This month</p><h2>{money(monthlyTotal)}</h2><small>{monthlyItems.length} transactions this month</small></article>
       <article className="mini-card"><p>Categories used</p><h2>{summary.length}</h2><small>Spending groups</small></article>
     </section>
     <section className="panel"><h3>Add an expense</h3><form className="expense-form" onSubmit={addExpense}>
